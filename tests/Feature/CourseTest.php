@@ -3,12 +3,23 @@
 namespace Tests\Feature;
 
 use App\Models\Course;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class CourseTest extends TestCase
 {
     use RefreshDatabase;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->user = User::factory()->create();
+        $this->actingAs($this->user);
+    }
 
     /**
      * @param  array<string, mixed>  $overrides
@@ -28,7 +39,10 @@ class CourseTest extends TestCase
 
     public function test_courses_index_lists_courses(): void
     {
-        Course::factory()->create(['name' => 'Laravel Fundamentals']);
+        Course::factory()->create([
+            'name' => 'Laravel Fundamentals',
+            'user_id' => $this->user->id,
+        ]);
 
         $response = $this->get(route('courses.index'));
 
@@ -38,8 +52,14 @@ class CourseTest extends TestCase
 
     public function test_courses_index_search_filters_courses(): void
     {
-        Course::factory()->create(['name' => 'Laravel Fundamentals']);
-        Course::factory()->create(['name' => 'Python Basics']);
+        Course::factory()->create([
+            'name' => 'Laravel Fundamentals',
+            'user_id' => $this->user->id,
+        ]);
+        Course::factory()->create([
+            'name' => 'Python Basics',
+            'user_id' => $this->user->id,
+        ]);
 
         $response = $this->get(route('courses.index', ['search' => 'Python']));
 
@@ -62,6 +82,7 @@ class CourseTest extends TestCase
         $this->assertEquals('499.99', $course->fee);
         $this->assertSame('Easy', $course->difficulty);
         $this->assertTrue($course->is_active);
+        $this->assertSame($this->user->id, $course->user_id);
     }
 
     public function test_course_creation_requires_a_name(): void
@@ -106,7 +127,10 @@ class CourseTest extends TestCase
 
     public function test_course_show_and_edit_pages_display_the_course(): void
     {
-        $course = Course::factory()->create(['name' => 'Laravel Fundamentals']);
+        $course = Course::factory()->create([
+            'name' => 'Laravel Fundamentals',
+            'user_id' => $this->user->id,
+        ]);
 
         $this->get(route('courses.show', $course))
             ->assertOk()
@@ -121,6 +145,7 @@ class CourseTest extends TestCase
     {
         $course = Course::factory()->create([
             'name' => 'Old Course Name',
+            'user_id' => $this->user->id,
             'is_active' => true,
         ]);
 
@@ -143,7 +168,10 @@ class CourseTest extends TestCase
 
     public function test_course_update_rejects_an_invalid_duration(): void
     {
-        $course = Course::factory()->create(['name' => 'Laravel Fundamentals']);
+        $course = Course::factory()->create([
+            'name' => 'Laravel Fundamentals',
+            'user_id' => $this->user->id,
+        ]);
 
         $response = $this->put(route('courses.update', $course), $this->validCourseData(['duration' => -5]));
 
@@ -153,7 +181,7 @@ class CourseTest extends TestCase
 
     public function test_course_can_be_deleted(): void
     {
-        $course = Course::factory()->create();
+        $course = Course::factory()->create(['user_id' => $this->user->id]);
 
         $response = $this->delete(route('courses.destroy', $course));
 

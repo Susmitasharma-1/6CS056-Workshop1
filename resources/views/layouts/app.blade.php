@@ -8,29 +8,7 @@
 </head>
 <body>
     <div class="app-shell">
-        <aside class="sidebar" id="sidebar">
-            <div class="brand">
-                <h1>Training Institute</h1>
-                <p>Management System</p>
-            </div>
-
-            <nav>
-                <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                    Dashboard
-                </a>
-                <a href="{{ route('students.index') }}" class="nav-link {{ request()->routeIs('students.*') ? 'active' : '' }}">
-                    Students
-                </a>
-                <a href="{{ route('courses.index') }}" class="nav-link {{ request()->routeIs('courses.*') ? 'active' : '' }}">
-                    Courses
-                </a>
-            </nav>
-
-            <div class="sidebar-footer">
-                6CS056 Advanced Full Stack Development<br>
-                Workshop 1
-            </div>
-        </aside>
+        @include('components.navbar')
 
         <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
 
@@ -59,7 +37,7 @@
             </main>
 
             <footer class="app-footer">
-                Training Institute Management System &mdash; Workshop 1
+                Training Institute Management System &mdash; Workshop 4
             </footer>
         </div>
     </div>

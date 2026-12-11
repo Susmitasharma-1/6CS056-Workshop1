@@ -7,18 +7,25 @@ use App\Http\Requests\UpdateCourseRequest;
 use App\Models\Course;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class CourseController extends Controller
 {
     /**
      * Display a listing of the courses.
+     *
+     * Normal users only see their own courses; admins see every course.
      */
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('search', ''));
 
-        $courses = Course::query()
+        $query = $request->user()->role === 'admin'
+            ? Course::query()
+            : $request->user()->courses();
+
+        $courses = $query
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('name', 'like', "%{$search}%")
@@ -45,10 +52,14 @@ class CourseController extends Controller
 
     /**
      * Store a newly created course in storage.
+     *
+     * The course is created through the authenticated user's relationship,
+     * so its owner is always the current user and any user_id submitted
+     * by the browser is ignored.
      */
     public function store(StoreCourseRequest $request): RedirectResponse
     {
-        Course::create($request->validated());
+        $request->user()->courses()->create($request->validated());
 
         return redirect()
             ->route('courses.index')
@@ -60,6 +71,8 @@ class CourseController extends Controller
      */
     public function show(Course $course): View
     {
+        Gate::authorize('manage-course', $course);
+
         return view('courses.show', compact('course'));
     }
 
@@ -68,6 +81,8 @@ class CourseController extends Controller
      */
     public function edit(Course $course): View
     {
+        Gate::authorize('manage-course', $course);
+
         return view('courses.edit', [
             'course' => $course,
             'difficultyLevels' => Course::DIFFICULTY_LEVELS,
@@ -79,6 +94,8 @@ class CourseController extends Controller
      */
     public function update(UpdateCourseRequest $request, Course $course): RedirectResponse
     {
+        Gate::authorize('manage-course', $course);
+
         $course->update($request->validated());
 
         return redirect()
@@ -91,6 +108,8 @@ class CourseController extends Controller
      */
     public function destroy(Course $course): RedirectResponse
     {
+        Gate::authorize('manage-course', $course);
+
         $course->delete();
 
         return redirect()
