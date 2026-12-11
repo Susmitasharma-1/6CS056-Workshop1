@@ -1,0 +1,164 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Course;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class CourseTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function validCourseData(array $overrides = []): array
+    {
+        return array_merge([
+            'name' => 'Laravel Fundamentals',
+            'description' => 'Learn the basics of Laravel.',
+            'duration' => 12,
+            'fee' => '499.99',
+            'difficulty' => 'Easy',
+            'is_active' => '1',
+        ], $overrides);
+    }
+
+    public function test_courses_index_lists_courses(): void
+    {
+        Course::factory()->create(['name' => 'Laravel Fundamentals']);
+
+        $response = $this->get(route('courses.index'));
+
+        $response->assertOk();
+        $response->assertSee('Laravel Fundamentals');
+    }
+
+    public function test_courses_index_search_filters_courses(): void
+    {
+        Course::factory()->create(['name' => 'Laravel Fundamentals']);
+        Course::factory()->create(['name' => 'Python Basics']);
+
+        $response = $this->get(route('courses.index', ['search' => 'Python']));
+
+        $response->assertOk();
+        $response->assertSee('Python Basics');
+        $response->assertDontSee('Laravel Fundamentals');
+    }
+
+    public function test_course_can_be_created_with_valid_data(): void
+    {
+        $response = $this->post(route('courses.store'), $this->validCourseData());
+
+        $response->assertRedirect(route('courses.index'));
+        $response->assertSessionHas('success', 'Course created successfully.');
+
+        $course = Course::query()->first();
+        $this->assertNotNull($course);
+        $this->assertSame('Laravel Fundamentals', $course->name);
+        $this->assertSame(12, $course->duration);
+        $this->assertEquals('499.99', $course->fee);
+        $this->assertSame('Easy', $course->difficulty);
+        $this->assertTrue($course->is_active);
+    }
+
+    public function test_course_creation_requires_a_name(): void
+    {
+        $response = $this->post(route('courses.store'), $this->validCourseData(['name' => '']));
+
+        $response->assertSessionHasErrors(['name']);
+        $this->assertDatabaseCount('courses', 0);
+    }
+
+    public function test_course_duration_must_be_a_positive_integer(): void
+    {
+        $response = $this->post(route('courses.store'), $this->validCourseData(['duration' => 0]));
+
+        $response->assertSessionHasErrors(['duration']);
+        $this->assertDatabaseCount('courses', 0);
+    }
+
+    public function test_course_fee_cannot_be_negative(): void
+    {
+        $response = $this->post(route('courses.store'), $this->validCourseData(['fee' => '-10']));
+
+        $response->assertSessionHasErrors(['fee']);
+        $this->assertDatabaseCount('courses', 0);
+    }
+
+    public function test_course_difficulty_must_be_easy_medium_or_hard(): void
+    {
+        $response = $this->post(route('courses.store'), $this->validCourseData(['difficulty' => 'Extreme']));
+
+        $response->assertSessionHasErrors(['difficulty']);
+        $this->assertDatabaseCount('courses', 0);
+    }
+
+    public function test_course_is_active_must_be_a_valid_boolean(): void
+    {
+        $response = $this->post(route('courses.store'), $this->validCourseData(['is_active' => 'not-a-boolean']));
+
+        $response->assertSessionHasErrors(['is_active']);
+        $this->assertDatabaseCount('courses', 0);
+    }
+
+    public function test_course_show_and_edit_pages_display_the_course(): void
+    {
+        $course = Course::factory()->create(['name' => 'Laravel Fundamentals']);
+
+        $this->get(route('courses.show', $course))
+            ->assertOk()
+            ->assertSee('Laravel Fundamentals');
+
+        $this->get(route('courses.edit', $course))
+            ->assertOk()
+            ->assertSee('Laravel Fundamentals');
+    }
+
+    public function test_course_can_be_updated(): void
+    {
+        $course = Course::factory()->create([
+            'name' => 'Old Course Name',
+            'is_active' => true,
+        ]);
+
+        $response = $this->put(route('courses.update', $course), $this->validCourseData([
+            'name' => 'Laravel Advanced',
+            'duration' => 24,
+            'difficulty' => 'Hard',
+            'is_active' => '0',
+        ]));
+
+        $response->assertRedirect(route('courses.index'));
+        $response->assertSessionHas('success', 'Course updated successfully.');
+
+        $course->refresh();
+        $this->assertSame('Laravel Advanced', $course->name);
+        $this->assertSame(24, $course->duration);
+        $this->assertSame('Hard', $course->difficulty);
+        $this->assertFalse($course->is_active);
+    }
+
+    public function test_course_update_rejects_an_invalid_duration(): void
+    {
+        $course = Course::factory()->create(['name' => 'Laravel Fundamentals']);
+
+        $response = $this->put(route('courses.update', $course), $this->validCourseData(['duration' => -5]));
+
+        $response->assertSessionHasErrors(['duration']);
+        $this->assertSame('Laravel Fundamentals', $course->refresh()->name);
+    }
+
+    public function test_course_can_be_deleted(): void
+    {
+        $course = Course::factory()->create();
+
+        $response = $this->delete(route('courses.destroy', $course));
+
+        $response->assertRedirect(route('courses.index'));
+        $response->assertSessionHas('success', 'Course deleted successfully.');
+        $this->assertDatabaseMissing('courses', ['id' => $course->id]);
+    }
+}
