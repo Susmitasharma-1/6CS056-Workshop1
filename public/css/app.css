@@ -549,6 +549,15 @@ textarea.input {
     border: 1px solid #fca5a5;
 }
 
+.alert ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+}
+
+.alert li {
+    margin: 2px 0;
+}
+
 /* ---------- Detail pages ---------- */
 
 .detail-list {

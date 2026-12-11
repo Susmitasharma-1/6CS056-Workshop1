@@ -39,6 +39,9 @@
             <dt>Date of Birth</dt>
             <dd>{{ $student->date_of_birth ? $student->date_of_birth->format('d M Y') : '-' }}</dd>
 
+            <dt>Age</dt>
+            <dd>{{ $student->age !== null ? $student->age.' years' : '-' }}</dd>
+
             <dt>Created At</dt>
             <dd>{{ $student->created_at->format('d M Y H:i') }}</dd>
 

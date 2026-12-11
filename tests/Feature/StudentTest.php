@@ -159,4 +159,53 @@ class StudentTest extends TestCase
         $response->assertSessionHas('success', 'Student deleted successfully.');
         $this->assertDatabaseMissing('students', ['id' => $student->id]);
     }
+
+    public function test_student_age_is_calculated_from_the_date_of_birth(): void
+    {
+        $student = Student::factory()->create([
+            'date_of_birth' => now()->subYears(25)->subDay()->toDateString(),
+        ]);
+
+        $this->assertSame(25, $student->age);
+
+        $this->get(route('students.show', $student))
+            ->assertOk()
+            ->assertSee('25 years');
+    }
+
+    public function test_student_age_is_null_when_no_date_of_birth_is_recorded(): void
+    {
+        $student = Student::factory()->create(['date_of_birth' => null]);
+
+        $this->assertNull($student->age);
+
+        $this->get(route('students.show', $student))
+            ->assertOk()
+            ->assertSee('Age');
+    }
+
+    public function test_student_phone_must_not_exceed_20_characters(): void
+    {
+        $response = $this->post(route('students.store'), [
+            'name' => 'Frank Green',
+            'email' => 'frank@example.com',
+            'phone' => str_repeat('1', 21),
+        ]);
+
+        $response->assertSessionHasErrors(['phone']);
+        $this->assertDatabaseCount('students', 0);
+    }
+
+    public function test_student_address_must_not_exceed_500_characters(): void
+    {
+        $response = $this->post(route('students.store'), [
+            'name' => 'Frank Green',
+            'email' => 'frank@example.com',
+            'phone' => '07123456789',
+            'address' => str_repeat('a', 501),
+        ]);
+
+        $response->assertSessionHasErrors(['address']);
+        $this->assertDatabaseCount('students', 0);
+    }
 }

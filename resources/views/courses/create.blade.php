@@ -11,6 +11,8 @@
     </div>
 
     <section class="card form-card">
+        @include('partials.errors')
+
         <form method="POST" action="{{ route('courses.store') }}">
             @csrf
 

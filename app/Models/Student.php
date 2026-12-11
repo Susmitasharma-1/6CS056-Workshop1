@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\StudentFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -34,5 +35,17 @@ class Student extends Model
         return [
             'date_of_birth' => 'date',
         ];
+    }
+
+    /**
+     * Get the student's age in years, calculated from their date of birth.
+     *
+     * Returns null when no date of birth has been recorded.
+     */
+    protected function age(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => $this->date_of_birth ? $this->date_of_birth->age : null,
+        );
     }
 }

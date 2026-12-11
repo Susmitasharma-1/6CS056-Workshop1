@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreCourseRequest;
+use App\Http\Requests\UpdateCourseRequest;
 use App\Models\Course;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class CourseController extends Controller
@@ -45,18 +46,9 @@ class CourseController extends Controller
     /**
      * Store a newly created course in storage.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(StoreCourseRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-            'duration' => ['required', 'integer', 'min:1'],
-            'fee' => ['required', 'numeric', 'min:0'],
-            'difficulty' => ['required', Rule::in(Course::DIFFICULTY_LEVELS)],
-            'is_active' => ['sometimes', 'boolean'],
-        ]);
-
-        Course::create($validated);
+        Course::create($request->validated());
 
         return redirect()
             ->route('courses.index')
@@ -85,18 +77,9 @@ class CourseController extends Controller
     /**
      * Update the specified course in storage.
      */
-    public function update(Request $request, Course $course): RedirectResponse
+    public function update(UpdateCourseRequest $request, Course $course): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-            'duration' => ['required', 'integer', 'min:1'],
-            'fee' => ['required', 'numeric', 'min:0'],
-            'difficulty' => ['required', Rule::in(Course::DIFFICULTY_LEVELS)],
-            'is_active' => ['sometimes', 'boolean'],
-        ]);
-
-        $course->update($validated);
+        $course->update($request->validated());
 
         return redirect()
             ->route('courses.index')

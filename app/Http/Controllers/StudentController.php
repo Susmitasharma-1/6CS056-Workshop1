@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreStudentRequest;
+use App\Http\Requests\UpdateStudentRequest;
 use App\Models\Student;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class StudentController extends Controller
@@ -43,17 +44,9 @@ class StudentController extends Controller
     /**
      * Store a newly created student in storage.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(StoreStudentRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('students', 'email')],
-            'phone' => ['required', 'string', 'max:255'],
-            'address' => ['nullable', 'string'],
-            'date_of_birth' => ['nullable', 'date'],
-        ]);
-
-        Student::create($validated);
+        Student::create($request->validated());
 
         return redirect()
             ->route('students.index')
@@ -79,22 +72,9 @@ class StudentController extends Controller
     /**
      * Update the specified student in storage.
      */
-    public function update(Request $request, Student $student): RedirectResponse
+    public function update(UpdateStudentRequest $request, Student $student): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => [
-                'required',
-                'email',
-                'max:255',
-                Rule::unique('students', 'email')->ignore($student->id),
-            ],
-            'phone' => ['required', 'string', 'max:255'],
-            'address' => ['nullable', 'string'],
-            'date_of_birth' => ['nullable', 'date'],
-        ]);
-
-        $student->update($validated);
+        $student->update($request->validated());
 
         return redirect()
             ->route('students.index')

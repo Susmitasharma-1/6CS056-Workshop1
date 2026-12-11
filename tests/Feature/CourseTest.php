@@ -161,4 +161,17 @@ class CourseTest extends TestCase
         $response->assertSessionHas('success', 'Course deleted successfully.');
         $this->assertDatabaseMissing('courses', ['id' => $course->id]);
     }
+
+    public function test_course_attributes_are_cast_to_the_correct_types(): void
+    {
+        $course = Course::factory()->create([
+            'duration' => '5',
+            'fee' => '123.4',
+            'is_active' => 1,
+        ]);
+
+        $this->assertSame(5, $course->duration);
+        $this->assertSame('123.40', $course->fee);
+        $this->assertTrue($course->is_active);
+    }
 }
