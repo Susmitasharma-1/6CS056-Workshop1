@@ -78,6 +78,51 @@ class CourseAuthorizationTest extends TestCase
         $response->assertSee('Other User Course');
     }
 
+    public function test_normal_user_only_searches_their_own_courses(): void
+    {
+        Course::factory()->create([
+            'name' => 'Owner Laravel Course',
+            'user_id' => $this->owner->id,
+        ]);
+        Course::factory()->create([
+            'name' => 'Owner Python Course',
+            'user_id' => $this->owner->id,
+        ]);
+        Course::factory()->create([
+            'name' => 'Other Laravel Course',
+            'user_id' => $this->otherUser->id,
+        ]);
+
+        $response = $this->actingAs($this->owner)
+            ->getJson(route('courses.search', ['search' => 'Course']));
+
+        $response->assertOk();
+        $response->assertJsonCount(2);
+        $response->assertJsonFragment(['name' => 'Owner Laravel Course']);
+        $response->assertJsonFragment(['name' => 'Owner Python Course']);
+        $response->assertJsonMissing(['name' => 'Other Laravel Course']);
+    }
+
+    public function test_admin_searches_all_courses(): void
+    {
+        Course::factory()->create([
+            'name' => 'Owner Laravel Course',
+            'user_id' => $this->owner->id,
+        ]);
+        Course::factory()->create([
+            'name' => 'Other Laravel Course',
+            'user_id' => $this->otherUser->id,
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->getJson(route('courses.search', ['search' => 'Laravel']));
+
+        $response->assertOk();
+        $response->assertJsonCount(2);
+        $response->assertJsonFragment(['name' => 'Owner Laravel Course']);
+        $response->assertJsonFragment(['name' => 'Other Laravel Course']);
+    }
+
     public function test_normal_user_cannot_view_another_users_course(): void
     {
         $course = Course::factory()->create(['user_id' => $this->otherUser->id]);

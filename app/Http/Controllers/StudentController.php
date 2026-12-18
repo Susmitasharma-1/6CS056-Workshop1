@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreStudentRequest;
 use App\Http\Requests\UpdateStudentRequest;
 use App\Models\Student;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -12,25 +13,48 @@ use Illuminate\View\View;
 class StudentController extends Controller
 {
     /**
-     * Display a listing of the students.
+     * Display the listing page. Student data is loaded separately via Fetch.
      */
-    public function index(Request $request): View
+    public function index(): View
+    {
+        return view('students.index');
+    }
+
+    /**
+     * Return a searchable, paginated page of students as JSON.
+     */
+    public function data(Request $request): JsonResponse
     {
         $search = trim((string) $request->query('search', ''));
+        $requestedPage = filter_var($request->query('page', 1), FILTER_VALIDATE_INT);
+        $page = ($requestedPage === false || $requestedPage < 1) ? 1 : $requestedPage;
+        $perPage = 10;
 
-        $students = Student::query()
-            ->when($search !== '', function ($query) use ($search) {
-                $query->where(function ($query) use ($search) {
-                    $query->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%")
-                        ->orWhere('phone', 'like', "%{$search}%");
-                });
-            })
+        $query = Student::query();
+
+        if ($search !== '') {
+            $query->where(function ($query) use ($search) {
+                $query->where('name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%");
+            });
+        }
+
+        $total = (clone $query)->count();
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        $currentPage = min($page, $lastPage);
+
+        $students = $query
             ->latest()
-            ->paginate(10)
-            ->withQueryString();
+            ->skip(($currentPage - 1) * $perPage)
+            ->take($perPage)
+            ->get();
 
-        return view('students.index', compact('students', 'search'));
+        return response()->json([
+            'students' => $students,
+            'current_page' => $currentPage,
+            'last_page' => $lastPage,
+        ]);
     }
 
     /**

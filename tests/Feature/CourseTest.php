@@ -68,6 +68,48 @@ class CourseTest extends TestCase
         $response->assertDontSee('Laravel Fundamentals');
     }
 
+    public function test_courses_search_returns_matching_courses_as_json(): void
+    {
+        Course::factory()->create([
+            'name' => 'Laravel Fundamentals',
+            'user_id' => $this->user->id,
+        ]);
+        Course::factory()->create([
+            'name' => 'Python Basics',
+            'user_id' => $this->user->id,
+        ]);
+
+        $response = $this->getJson(route('courses.search', ['search' => 'Python']));
+
+        $response->assertOk();
+        $response->assertJsonCount(1);
+        $response->assertJsonFragment(['name' => 'Python Basics']);
+        $response->assertJsonMissing(['name' => 'Laravel Fundamentals']);
+    }
+
+    public function test_courses_search_with_an_empty_term_returns_the_users_courses(): void
+    {
+        Course::factory()->count(2)->create(['user_id' => $this->user->id]);
+
+        $response = $this->getJson(route('courses.search'));
+
+        $response->assertOk();
+        $response->assertJsonCount(2);
+    }
+
+    public function test_courses_search_returns_an_empty_array_when_nothing_matches(): void
+    {
+        Course::factory()->create([
+            'name' => 'Laravel Fundamentals',
+            'user_id' => $this->user->id,
+        ]);
+
+        $response = $this->getJson(route('courses.search', ['search' => 'Nonexistent']));
+
+        $response->assertOk();
+        $response->assertJsonCount(0);
+    }
+
     public function test_course_can_be_created_with_valid_data(): void
     {
         $response = $this->post(route('courses.store'), $this->validCourseData());

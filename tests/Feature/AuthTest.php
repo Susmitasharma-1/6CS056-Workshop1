@@ -151,7 +151,7 @@ class AuthTest extends TestCase
 
     public function test_guests_cannot_access_protected_pages(): void
     {
-        foreach (['/', '/students', '/students/create', '/courses', '/courses/create'] as $url) {
+        foreach (['/', '/students', '/students/create', '/students/data', '/courses', '/courses/create', '/courses/search'] as $url) {
             $this->get($url)->assertRedirect(route('login'));
         }
     }

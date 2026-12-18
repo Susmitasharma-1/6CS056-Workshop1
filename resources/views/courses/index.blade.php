@@ -14,14 +14,10 @@
     </div>
 
     <section class="card">
-        <form method="GET" action="{{ route('courses.index') }}" class="search-bar">
-            <input type="search" name="search" class="input" placeholder="Search by name, description or difficulty..."
-                   value="{{ $search }}" aria-label="Search courses">
-            <button type="submit" class="btn btn-primary">Search</button>
-            @if ($search !== '')
-                <a href="{{ route('courses.index') }}" class="btn btn-secondary">Clear</a>
-            @endif
-        </form>
+        <div class="search-bar">
+            <input type="search" id="course-search" class="input" placeholder="Search by course name..."
+                   aria-label="Search courses">
+        </div>
 
         <div class="table-wrap">
             <table>
@@ -36,7 +32,7 @@
                         <th>Actions</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="course-results">
                     @forelse ($courses as $course)
                         <tr>
                             <td>{{ $course->id }}</td>
@@ -101,4 +97,116 @@
             </nav>
         @endif
     </section>
+
+    <script>
+        const searchInput = document.querySelector('#course-search');
+        const courseResults = document.querySelector('#course-results');
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+        let searchTimeout = null;
+        let courseController = null;
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#039;');
+        }
+
+        function buildTableRow(course) {
+            const difficultyClass = escapeHtml(String(course.difficulty ?? '').toLowerCase());
+            const statusBadge = course.is_active
+                ? '<span class="badge badge-active">Active</span>'
+                : '<span class="badge badge-inactive">Inactive</span>';
+
+            return `
+                <tr>
+                    <td>${escapeHtml(course.id)}</td>
+                    <td>${escapeHtml(course.name)}</td>
+                    <td>${escapeHtml(course.duration)} weeks</td>
+                    <td>&pound;${Number(course.fee).toFixed(2)}</td>
+                    <td>
+                        <span class="badge badge-${difficultyClass}">${escapeHtml(course.difficulty)}</span>
+                    </td>
+                    <td>${statusBadge}</td>
+                    <td>
+                        <div class="record-actions">
+                            <a href="/courses/${encodeURIComponent(course.id)}" class="btn btn-secondary btn-sm">View</a>
+                            <a href="/courses/${encodeURIComponent(course.id)}/edit" class="btn btn-warning btn-sm">Edit</a>
+                            <form method="POST" action="/courses/${encodeURIComponent(course.id)}" class="delete-form"
+                                  onsubmit="return confirm('Are you sure you want to delete this course?');">
+                                <input type="hidden" name="_token" value="${escapeHtml(csrfToken)}" autocomplete="off">
+                                <input type="hidden" name="_method" value="DELETE">
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }
+
+        function showCourseMessage(message) {
+            courseResults.innerHTML = `
+                <tr>
+                    <td colspan="7">
+                        <div class="empty-state">
+                            <p>${escapeHtml(message)}</p>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }
+
+        async function searchCourses(search) {
+            if (courseController !== null) {
+                courseController.abort();
+            }
+            courseController = new AbortController();
+
+            const params = new URLSearchParams({ search: search });
+
+            try {
+                const response = await fetch(`/courses/search?${params.toString()}`, {
+                    signal: courseController.signal,
+                    headers: { 'Accept': 'application/json' },
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Request failed with status ${response.status}`);
+                }
+
+                const courses = await response.json();
+
+                if (courses.length === 0) {
+                    courseResults.innerHTML = `
+                        <tr>
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    <p>No courses found.</p>
+                                    <a href="{{ route('courses.create') }}" class="btn btn-success btn-sm">Add Course</a>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                courseResults.innerHTML = courses.map(buildTableRow).join('');
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    return;
+                }
+                showCourseMessage('Something went wrong while searching courses. Please try again.');
+            }
+        }
+
+        searchInput.addEventListener('input', function () {
+            clearTimeout(searchTimeout);
+            const searchValue = this.value;
+            searchTimeout = setTimeout(function () {
+                searchCourses(searchValue);
+            }, 300);
+        });
+    </script>
 @endsection

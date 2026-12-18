@@ -18,7 +18,7 @@ class StudentTest extends TestCase
         $this->actingAs(User::factory()->create());
     }
 
-    public function test_students_index_lists_students(): void
+    public function test_students_index_returns_the_view_without_loading_students(): void
     {
         Student::factory()->create([
             'name' => 'Alice Johnson',
@@ -28,26 +28,140 @@ class StudentTest extends TestCase
         $response = $this->get(route('students.index'));
 
         $response->assertOk();
-        $response->assertSee('Alice Johnson');
-        $response->assertSee('alice@example.com');
+        $response->assertSee('id="student-table-body"', false);
+        $response->assertSee('id="student-search"', false);
+        $response->assertDontSee('Alice Johnson');
+        $response->assertDontSee('alice@example.com');
     }
 
-    public function test_students_index_search_filters_students(): void
+    public function test_students_data_returns_the_first_page_with_pagination_metadata(): void
+    {
+        Student::factory()->count(12)->create();
+
+        $response = $this->getJson(route('students.data'));
+
+        $response->assertOk();
+        $response->assertJsonCount(10, 'students');
+        $response->assertJsonPath('current_page', 1);
+        $response->assertJsonPath('last_page', 2);
+    }
+
+    public function test_students_data_returns_the_requested_page(): void
+    {
+        Student::factory()->count(12)->create();
+
+        $response = $this->getJson(route('students.data', ['page' => 2]));
+
+        $response->assertOk();
+        $response->assertJsonCount(2, 'students');
+        $response->assertJsonPath('current_page', 2);
+        $response->assertJsonPath('last_page', 2);
+    }
+
+    public function test_students_data_search_filters_students(): void
     {
         Student::factory()->create([
             'name' => 'Alice Johnson',
             'email' => 'alice@example.com',
+            'phone' => '07111111111',
         ]);
         Student::factory()->create([
             'name' => 'Bob Smith',
             'email' => 'bob@example.com',
+            'phone' => '07222222222',
         ]);
 
-        $response = $this->get(route('students.index', ['search' => 'Alice']));
+        $response = $this->getJson(route('students.data', ['search' => 'Alice']));
 
         $response->assertOk();
-        $response->assertSee('Alice Johnson');
-        $response->assertDontSee('Bob Smith');
+        $response->assertJsonCount(1, 'students');
+        $response->assertJsonPath('students.0.name', 'Alice Johnson');
+        $response->assertJsonPath('current_page', 1);
+        $response->assertJsonPath('last_page', 1);
+    }
+
+    public function test_students_data_search_matches_email_and_phone(): void
+    {
+        Student::factory()->create([
+            'name' => 'Alice Johnson',
+            'email' => 'alice@example.com',
+            'phone' => '07111111111',
+        ]);
+        Student::factory()->create([
+            'name' => 'Bob Smith',
+            'email' => 'bob@example.com',
+            'phone' => '07222222222',
+        ]);
+
+        $this->getJson(route('students.data', ['search' => 'bob@example.com']))
+            ->assertOk()
+            ->assertJsonCount(1, 'students')
+            ->assertJsonPath('students.0.name', 'Bob Smith');
+
+        $this->getJson(route('students.data', ['search' => '07111111111']))
+            ->assertOk()
+            ->assertJsonCount(1, 'students')
+            ->assertJsonPath('students.0.name', 'Alice Johnson');
+    }
+
+    public function test_students_data_search_returns_an_empty_result_set_when_nothing_matches(): void
+    {
+        Student::factory()->create(['name' => 'Alice Johnson']);
+
+        $response = $this->getJson(route('students.data', ['search' => 'Nonexistent Student']));
+
+        $response->assertOk();
+        $response->assertJsonCount(0, 'students');
+        $response->assertJsonPath('current_page', 1);
+        $response->assertJsonPath('last_page', 1);
+    }
+
+    public function test_students_data_treats_invalid_page_values_as_page_one(): void
+    {
+        Student::factory()->count(12)->create();
+
+        foreach (['0', '-5', 'abc', '2.5', ''] as $invalidPage) {
+            $response = $this->getJson(route('students.data', ['page' => $invalidPage]));
+
+            $response->assertOk();
+            $response->assertJsonCount(10, 'students');
+            $response->assertJsonPath('current_page', 1);
+            $response->assertJsonPath('last_page', 2);
+        }
+
+        $this->getJson(route('students.data', ['page' => ['2']]))
+            ->assertOk()
+            ->assertJsonPath('current_page', 1)
+            ->assertJsonCount(10, 'students');
+    }
+
+    public function test_students_data_clamps_out_of_range_pages_to_the_last_page(): void
+    {
+        Student::factory()->count(12)->create();
+
+        $response = $this->getJson(route('students.data', ['page' => 99]));
+
+        $response->assertOk();
+        $response->assertJsonCount(2, 'students');
+        $response->assertJsonPath('current_page', 2);
+        $response->assertJsonPath('last_page', 2);
+    }
+
+    public function test_any_authenticated_user_can_load_student_data(): void
+    {
+        $user = User::factory()->create();
+        $admin = User::factory()->admin()->create();
+        Student::factory()->create(['name' => 'Shared Student']);
+
+        $this->actingAs($user)
+            ->getJson(route('students.data'))
+            ->assertOk()
+            ->assertJsonPath('students.0.name', 'Shared Student');
+
+        $this->actingAs($admin)
+            ->getJson(route('students.data'))
+            ->assertOk()
+            ->assertJsonPath('students.0.name', 'Shared Student');
     }
 
     public function test_student_can_be_created_with_valid_data(): void
