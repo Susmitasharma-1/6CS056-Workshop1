@@ -3,53 +3,61 @@
 @section('title', 'Students')
 
 @section('content')
-    <div class="page-header">
-        <div>
-            <h3>Students</h3>
-            <p>View, search and manage student records.</p>
-        </div>
-        <div class="header-actions">
-            <a href="{{ route('students.create') }}" class="btn btn-primary">Add Student</a>
-        </div>
-    </div>
-
-    <section class="card">
-        <div class="search-bar">
-            <input type="search" id="student-search" class="input" placeholder="Search students..."
-                   aria-label="Search students">
-        </div>
-
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>Phone</th>
-                        <th>Date of Birth</th>
-                        <th>Added On</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody id="student-table-body">
-                    {{-- Students will be loaded using Fetch API --}}
-                </tbody>
-            </table>
-        </div>
-
-        <div id="student-pagination" class="pagination">
-            <span id="student-page" class="pagination-info">Page 1</span>
-            <div class="pagination-links">
-                <button type="button" id="student-previous" class="btn btn-secondary btn-sm disabled" disabled>
-                    Previous
-                </button>
-                <button type="button" id="student-next" class="btn btn-secondary btn-sm">
-                    Next
-                </button>
+    <div class="space-y-6">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+                <h3 class="text-2xl font-bold tracking-tight text-slate-900">Students</h3>
+                <p class="mt-1 text-sm text-slate-600">View, search and manage student records.</p>
+            </div>
+            <div class="flex-shrink-0">
+                <a href="{{ route('students.create') }}" class="btn btn-primary w-full sm:w-auto">Add Student</a>
             </div>
         </div>
-    </section>
+
+        <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+            <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div class="w-full sm:max-w-sm">
+                    <label for="student-search" class="sr-only">Search students</label>
+                    <input type="search" id="student-search" class="input" placeholder="Search students..."
+                           aria-label="Search students">
+                </div>
+                <p class="text-sm text-slate-500">Search by name, email, or phone.</p>
+            </div>
+
+            <div class="table-wrap -mx-4 sm:mx-0">
+                <div class="inline-block min-w-full align-middle px-4 sm:px-0">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Phone</th>
+                                <th>Date of Birth</th>
+                                <th>Added On</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="student-table-body">
+                            {{-- Students will be loaded using Fetch API --}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="student-pagination" class="pagination">
+                <span id="student-page" class="pagination-info">Page 1</span>
+                <div class="pagination-links">
+                    <button type="button" id="student-previous" class="btn btn-secondary btn-sm disabled" disabled>
+                        Previous
+                    </button>
+                    <button type="button" id="student-next" class="btn btn-secondary btn-sm">
+                        Next
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
 
     <script>
         const studentTableBody = document.querySelector('#student-table-body');

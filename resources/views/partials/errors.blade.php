@@ -1,6 +1,6 @@
 @if ($errors->any())
     <div class="alert alert-error" role="alert">
-        <strong>Please correct the following errors:</strong>
+        <p class="font-semibold">Please correct the following errors:</p>
         <ul>
             @foreach ($errors->all() as $error)
                 <li>{{ $error }}</li>

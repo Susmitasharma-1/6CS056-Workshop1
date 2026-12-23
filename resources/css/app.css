@@ -1,9 +1,185 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
+@source "../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php";
+@source "../../storage/framework/views/*.php";
+@source "../views/**/*.blade.php";
+@source "../js/**/*.js";
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+        "Segoe UI Symbol", "Noto Color Emoji";
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body {
+        @apply min-h-screen bg-slate-100 font-sans text-slate-800 antialiased;
+    }
+
+    a {
+        @apply text-inherit no-underline;
+    }
+}
+
+/*
+ * Shared component classes.
+ * These keep styling consistent across Blade views and the existing
+ * JavaScript-generated HTML (student/course search + pagination rows),
+ * which must remain unchanged.
+ */
+@layer components {
+    /* Buttons */
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg border border-transparent px-4 py-2 text-sm font-semibold leading-5 transition duration-150 ease-in-out focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
+    .btn-sm {
+        @apply px-3 py-1.5 text-xs;
+    }
+
+    .btn-primary {
+        @apply bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500;
+    }
+
+    .btn-secondary {
+        @apply border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus:ring-slate-400;
+    }
+
+    .btn-success {
+        @apply bg-emerald-600 text-white hover:bg-emerald-700 focus:ring-emerald-500;
+    }
+
+    .btn-warning {
+        @apply bg-amber-500 text-white hover:bg-amber-600 focus:ring-amber-400;
+    }
+
+    .btn-danger {
+        @apply bg-rose-600 text-white hover:bg-rose-700 focus:ring-rose-500;
+    }
+
+    .btn.disabled,
+    .btn:disabled {
+        @apply pointer-events-none cursor-not-allowed opacity-60;
+    }
+
+    /* Alerts */
+    .alert {
+        @apply mb-4 rounded-lg border px-4 py-3 text-sm;
+    }
+
+    .alert-success {
+        @apply border-emerald-200 bg-emerald-50 text-emerald-800;
+    }
+
+    .alert-error {
+        @apply border-rose-200 bg-rose-50 text-rose-800;
+    }
+
+    .alert ul {
+        @apply mt-2 list-disc space-y-1 pl-5;
+    }
+
+    /* Form controls */
+    .input {
+        @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20;
+    }
+
+    .input-error {
+        @apply border-rose-400 focus:border-rose-500 focus:ring-rose-500/20;
+    }
+
+    .error-text {
+        @apply mt-1 text-xs text-rose-600;
+    }
+
+    .field label {
+        @apply mb-1 block text-sm font-medium text-slate-700;
+    }
+
+    .field .optional {
+        @apply font-normal text-slate-400;
+    }
+
+    /* Badges (used in Blade and JS-generated course rows) */
+    .badge {
+        @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold;
+    }
+
+    .badge-easy {
+        @apply bg-emerald-100 text-emerald-700;
+    }
+
+    .badge-medium {
+        @apply bg-amber-100 text-amber-700;
+    }
+
+    .badge-hard {
+        @apply bg-rose-100 text-rose-700;
+    }
+
+    .badge-active {
+        @apply bg-blue-100 text-blue-700;
+    }
+
+    .badge-inactive {
+        @apply bg-slate-200 text-slate-600;
+    }
+
+    /* Table / listing helpers (used by Blade and JS-generated rows) */
+    .table-wrap {
+        @apply w-full overflow-x-auto;
+    }
+
+    .data-table {
+        @apply min-w-full divide-y divide-slate-200 text-left text-sm;
+    }
+
+    .data-table thead th {
+        @apply whitespace-nowrap bg-slate-50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-600;
+    }
+
+    .data-table tbody td {
+        @apply whitespace-nowrap px-4 py-3 align-middle text-slate-700;
+    }
+
+    .data-table tbody tr {
+        @apply border-b border-slate-100 hover:bg-slate-50;
+    }
+
+    .record-actions {
+        @apply flex flex-wrap items-center gap-2;
+    }
+
+    .delete-form {
+        @apply inline;
+    }
+
+    .empty-state {
+        @apply px-4 py-8 text-center text-sm text-slate-500;
+    }
+
+    .empty-state p {
+        @apply mb-3;
+    }
+
+    /* Pagination (used by students JS and courses Blade/JS containers) */
+    .pagination {
+        @apply mt-4 flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between;
+    }
+
+    .pagination-info {
+        @apply text-sm text-slate-600;
+    }
+
+    .pagination-links {
+        @apply flex items-center gap-2;
+    }
+
+    /* Sidebar mobile open state (toggled by existing layout JS) */
+    .sidebar.open {
+        @apply translate-x-0;
+    }
 }
