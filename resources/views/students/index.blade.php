@@ -63,6 +63,12 @@
         const studentTableBody = document.querySelector('#student-table-body');
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
 
+        // Use Laravel's named routes so URLs include the deployed subdirectory prefix.
+        const studentDataUrl = '{{ route('students.data') }}';
+        const studentShowUrl = '{{ route('students.show', ['student' => '__STUDENT_ID__']) }}';
+        const studentEditUrl = '{{ route('students.edit', ['student' => '__STUDENT_ID__']) }}';
+        const studentDestroyUrl = '{{ route('students.destroy', ['student' => '__STUDENT_ID__']) }}';
+
         let currentStudentPage = 1;
         let lastStudentPage = 1;
         let studentController = null;
@@ -75,6 +81,10 @@
                 .replaceAll('>', '&gt;')
                 .replaceAll('"', '&quot;')
                 .replaceAll("'", '&#039;');
+        }
+
+        function studentUrl(template, id) {
+            return template.replace('__STUDENT_ID__', encodeURIComponent(id));
         }
 
         function formatDate(value) {
@@ -120,9 +130,9 @@
                         <td>${formatDate(student.created_at)}</td>
                         <td>
                             <div class="record-actions">
-                                <a href="/students/${encodeURIComponent(student.id)}" class="btn btn-secondary btn-sm">View</a>
-                                <a href="/students/${encodeURIComponent(student.id)}/edit" class="btn btn-warning btn-sm">Edit</a>
-                                <form method="POST" action="/students/${encodeURIComponent(student.id)}" class="delete-form"
+                                <a href="${escapeHtml(studentUrl(studentShowUrl, student.id))}" class="btn btn-secondary btn-sm">View</a>
+                                <a href="${escapeHtml(studentUrl(studentEditUrl, student.id))}" class="btn btn-warning btn-sm">Edit</a>
+                                <form method="POST" action="${escapeHtml(studentUrl(studentDestroyUrl, student.id))}" class="delete-form"
                                       onsubmit="return confirm('Are you sure you want to delete this student?');">
                                     <input type="hidden" name="_token" value="${escapeHtml(csrfToken)}" autocomplete="off">
                                     <input type="hidden" name="_method" value="DELETE">
@@ -166,7 +176,7 @@
             }
             params.set('page', String(page));
 
-            const url = `/students/data?${params.toString()}`;
+            const url = `${studentDataUrl}?${params.toString()}`;
 
             try {
                 const response = await fetch(url, {
